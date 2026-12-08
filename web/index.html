@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Traffic Speed Radar CV — Live Homography Simulator</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --panel-alt: #131f38;
+      --border: #1e3358;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Cairo", sans-serif;
+      background: radial-gradient(circle at top right, #0e1d3a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+    header {
+      max-width: 1380px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .brand h1 { font-size: 1.25rem; color: var(--cyan); letter-spacing: 0.3px; }
+    .brand p { font-size: 0.84rem; color: var(--muted); margin-top: 3px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.84rem;
+      transition: all 0.16s ease;
+    }
+    button:hover { border-color: var(--cyan); color: var(--cyan); }
+    button.primary { background: linear-gradient(135deg, #0891b2, #2563eb); border: none; color: #fff; }
+    button.primary:hover { filter: brightness(1.12); color: #fff; }
+
+    .layout {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1040px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+      background: #090e1a;
+      display: block;
+    }
+    .controls {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .control-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .control-box label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .control-box strong { color: var(--cyan); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kpi span { display: block; font-size: 0.74rem; color: var(--muted); }
+    .kpi strong { font-size: 1.3rem; color: var(--text); }
+    .kpi.alert strong { color: var(--rose); }
+
+    .radar-split {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 520px) { .radar-split { grid-template-columns: 1fr; } }
+
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+    }
+    .log-table th, .log-table td {
+      padding: 6px 6px;
+      border-bottom: 1px solid #1e293b;
+      text-align: left;
+    }
+    .log-table th { color: var(--muted); font-weight: 600; }
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .pill.ok { background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+    .pill.over { background: rgba(251, 113, 133, 0.2); color: var(--rose); }
+    .matrix-box {
+      margin-top: 12px;
+      padding: 10px;
+      background: #080d18;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      color: #7dd3fc;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    footer {
+      max-width: 1380px;
+      margin: 14px auto 0;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1 id="titleText">AI Traffic Speed Radar CV — Homography Simulator</h1>
+      <p id="subText">Real-time 2D Projective Homography (Pixel -> Bird's-Eye Meters) & Multi-Lane Vehicle Speed Telemetry</p>
+    </div>
+    <div class="header-actions">
+      <button id="toggleRunBtn" class="primary">Pause</button>
+      <button id="spawnFastBtn">+ Inject Speeder</button>
+      <button id="exportCsvBtn">Export CSV Telemetry</button>
+      <button id="langBtn">العربية</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="card-head">
+        <span id="camLabel">Perspective Highway Camera Feed (Drag cyan corners to recalibrate Homography)</span>
+        <span id="fpsBadge">60 FPS | 16m × 80m ROI</span>
+      </div>
+      <canvas id="camCanvas" width="840" height="480"></canvas>
+
+      <div class="controls">
+        <div class="control-box">
+          <label><span id="limitLbl">Speed Limit</span> <strong id="limitVal">90 km/h</strong></label>
+          <input id="limitSlider" type="range" min="50" max="140" step="5" value="90" />
+        </div>
+        <div class="control-box">
+          <label><span id="densityLbl">Traffic Flow</span> <strong id="densityVal">Medium</strong></label>
+          <input id="densitySlider" type="range" min="1" max="5" step="1" value="3" />
+        </div>
+        <div class="control-box">
+          <label><span id="simSpeedLbl">Simulation Time Scale</span> <strong id="simSpeedVal">1.0x</strong></label>
+          <input id="simSpeedSlider" type="range" min="0.5" max="2.0" step="0.25" value="1.0" />
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="card-head">
+        <span id="radarLabel">Bird's-Eye Metric Radar & Telemetry</span>
+        <span id="calibStatus" style="color: var(--emerald);">H-Matrix Locked</span>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span id="kTracked">Vehicles Tracked</span><strong id="vTracked">0</strong></div>
+        <div class="kpi alert"><span id="kViolations">Overspeed Alerts</span><strong id="vViolations">0</strong></div>
+        <div class="kpi"><span id="kAvg">Avg Speed (km/h)</span><strong id="vAvg">0.0</strong></div>
+        <div class="kpi"><span id="kPeak">Peak Speed (km/h)</span><strong id="vPeak">0.0</strong></div>
+      </div>
+
+      <div class="radar-split">
+        <canvas id="bevCanvas" width="160" height="310"></canvas>
+        <div style="overflow-x:auto;">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Lane</th>
+                <th>km/h</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="matrix-box" id="hMatrixOut">Homography Matrix H (Pixel -> Meters)...</div>
+    </aside>
+  </main>
+
+  <footer>
+    Built by <strong>Eng. Ibrahim Elghazaly (م. إبراهيم الغزالي)</strong> — AI Solutions Lead @ ELARABY Group | Founder @ Learn AI Academy ·
+    <a href="https://tantajobs.com" target="_blank" rel="noopener">tantajobs.com</a> ·
+    <a href="https://tantajobs.com/projects" target="_blank" rel="noopener">Projects</a> ·
+    WhatsApp: +20 109 803 0332
+  </footer>
+
+  <script>
+    const ROAD_W = 16.0;
+    const ROAD_L = 80.0;
+    const NUM_LANES = 4;
+
+    const camCanvas = document.getElementById("camCanvas");
+    const camCtx = camCanvas.getContext("2d");
+    const bevCanvas = document.getElementById("bevCanvas");
+    const bevCtx = bevCanvas.getContext("2d");
+
+    // Draggable perspective calibration trapezoid corners (TL, TR, BR, BL)
+    const srcQuad = [
+      { x: 300, y: 120 },
+      { x: 540, y: 120 },
+      { x: 785, y: 455 },
+      { x: 55,  y: 455 }
+    ];
+    const dstQuad = [
+      { x: 0, y: 0 },
+      { x: ROAD_W, y: 0 },
+      { x: ROAD_W, y: ROAD_L },
+      { x: 0, y: ROAD_L }
+    ];
+
+    let H_px2m = null;
+    let H_m2px = null;
+    let running = true;
+    let lang = "en";
+    let speedLimit = 90;
+    let density = 3;
+    let timeScale = 1.0;
+    let nextTrackId = 101;
+    let vehicles = [];
+    let telemetryLog = [];
+    let draggingCorner = -1;
+    let spawnAccumulator = 0;
+
+    // Solve 8x8 linear system via Gaussian elimination for projective Homography matrix
+    function solveHomography(src, dst) {
+      const A = [];
+      const b = [];
+      for (let i = 0; i < 4; i++) {
+        const xs = src[i].x, ys = src[i].y;
+        const xd = dst[i].x, yd = dst[i].y;
+        A.push([xs, ys, 1, 0, 0, 0, -xd * xs, -xd * ys]);
+        b.push(xd);
+        A.push([0, 0, 0, xs, ys, 1, -yd * xs, -yd * ys]);
+        b.push(yd);
+      }
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+          if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+        }
+        [A[i], A[maxRow]] = [A[maxRow], A[i]];
+        [b[i], b[maxRow]] = [b[maxRow], b[i]];
+        const pivot = A[i][i] || 1e-12;
+        for (let j = i; j < n; j++) A[i][j] /= pivot;
+        b[i] /= pivot;
+        for (let k = 0; k < n; k++) {
+          if (k === i) continue;
+          const factor = A[k][i];
+          for (let j = i; j < n; j++) A[k][j] -= factor * A[i][j];
+          b[k] -= factor * b[i];
+        }
+      }
+      return [
+        [b[0], b[1], b[2]],
+        [b[3], b[4], b[5]],
+        [b[6], b[7], 1.0]
+      ];
+    }
+
+    function applyH(H, x, y) {
+      const w = H[2][0] * x + H[2][1] * y + H[2][2];
+      return {
+        x: (H[0][0] * x + H[0][1] * y + H[0][2]) / w,
+        y: (H[1][0] * x + H[1][1] * y + H[1][2]) / w
+      };
+    }
+
+    function recomputeMatrices() {
+      H_px2m = solveHomography(srcQuad, dstQuad);
+      H_m2px = solveHomography(dstQuad, srcQuad);
+      const fmt = (v) => (v >= 0 ? " " : "") + v.toFixed(5);
+      document.getElementById("hMatrixOut").textContent =
+        "Homography H (Pixel -> Bird's-Eye Meters):\n" +
+        H_px2m.map((r) => `[ ${r.map(fmt).join(" , ")} ]`).join("\n");
+    }
+
+    function spawnVehicle(forceSpeeder = false) {
+      const lane = Math.floor(Math.random() * NUM_LANES) + 1;
+      const laneW = ROAD_W / NUM_LANES;
+      const x_m = (lane - 0.5) * laneW;
+      // Avoid overlapping near horizon
+      if (vehicles.some((v) => v.lane === lane && v.y_m < 14)) return;
+
+      const isTruck = !forceSpeeder && Math.random() < 0.18;
+      const trueSpeedKmh = forceSpeeder
+        ? speedLimit + 18 + Math.random() * 28
+        : isTruck
+        ? 58 + Math.random() * 18
+        : 65 + Math.random() * 48;
+
+      const palette = isTruck
+        ? ["#cbd5e1", "#93c5fd"]
+        : forceSpeeder
+        ? ["#f43f5e", "#fb7185"]
+        : ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#f97316"];
+
+      vehicles.push({
+        id: nextTrackId++,
+        lane,
+        cls: isTruck ? "truck" : "car",
+        x_m,
+        y_m: 1.5,
+        width_m: isTruck ? 2.3 : 1.85,
+        length_m: isTruck ? 7.2 : 4.5,
+        trueSpeedKmh,
+        measuredSpeedKmh: trueSpeedKmh + (Math.random() - 0.5) * 2.2,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        trail: [],
+        logged: false
+      });
+    }
+
+    function updateSimulation(dt) {
+      spawnAccumulator += dt * density * 0.65;
+      if (spawnAccumulator >= 1.0) {
+        spawnAccumulator = 0;
+        spawnVehicle(false);
+      }
+
+      for (const v of vehicles) {
+        const speedMs = v.trueSpeedKmh / 3.6;
+        const prevY = v.y_m;
+        v.y_m += speedMs * dt;
+        // Project to pixels and back through H_px2m to compute realistic radar telemetry
+        const pxNow = applyH(H_m2px, v.x_m, v.y_m);
+        const pxPrev = applyH(H_m2px, v.x_m, prevY);
+        const mNow = applyH(H_px2m, pxNow.x, pxNow.y);
+        const mPrev = applyH(H_px2m, pxPrev.x, pxPrev.y);
+        const dist = Math.hypot(mNow.x - mPrev.x, mNow.y - mPrev.y);
+        if (dt > 0.001) {
+          const instKmh = (dist / dt) * 3.6;
+          v.measuredSpeedKmh = v.measuredSpeedKmh * 0.85 + instKmh * 0.15;
+        }
+        v.trail.push({ x: v.x_m, y: v.y_m });
+        if (v.trail.length > 22) v.trail.shift();
+
+        if (!v.logged && v.y_m > 35) {
+          v.logged = true;
+          telemetryLog.unshift({
+            id: v.id,
+            cls: v.cls,
+            lane: `Lane ${v.lane}`,
+            speed: Number(v.measuredSpeedKmh.toFixed(1)),
+            overspeed: v.measuredSpeedKmh > speedLimit,
+            ts: new Date().toISOString()
+          });
+          if (telemetryLog.length > 60) telemetryLog.pop();
+          refreshTelemetryUI();
+        }
+      }
+      vehicles = vehicles.filter((v) => v.y_m < ROAD_L + 3);
+    }
+
+    function refreshTelemetryUI() {
+      const total = telemetryLog.length;
+      const overs = telemetryLog.filter((r) => r.overspeed).length;
+      const avg = total ? telemetryLog.reduce((s, r) => s + r.speed, 0) / total : 0;
+      const peak = total ? Math.max(...telemetryLog.map((r) => r.speed)) : 0;
+
+      document.getElementById("vTracked").textContent = String(total);
+      document.getElementById("vViolations").textContent = String(overs);
+      document.getElementById("vAvg").textContent = avg.toFixed(1);
+      document.getElementById("vPeak").textContent = peak.toFixed(1);
+
+      const tbody = document.getElementById("telemetryBody");
+      tbody.innerHTML = telemetryLog.slice(0, 10).map((r) => `
+        <tr>
+          <td>#${r.id}</td>
+          <td>${r.lane}</td>
+          <td><strong>${r.speed.toFixed(1)}</strong></td>
+          <td><span class="pill ${r.overspeed ? "over" : "ok"}">${r.overspeed ? "ALERT" : "OK"}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function drawCameraView() {
+      const w = camCanvas.width, h = camCanvas.height;
+      // Sky + terrain backdrop
+      const sky = camCtx.createLinearGradient(0, 0, 0, 150);
+      sky.addColorStop(0, "#0b132b");
+      sky.addColorStop(1, "#1c2541");
+      camCtx.fillStyle = sky;
+      camCtx.fillRect(0, 0, w, 150);
+      camCtx.fillStyle = "#111b1e";
+      camCtx.fillRect(0, 150, w, h - 150);
+
+      // Asphalt trapezoid
+      camCtx.beginPath();
+      camCtx.moveTo(srcQuad[0].x, srcQuad[0].y);
+      srcQuad.slice(1).forEach((p) => camCtx.lineTo(p.x, p.y));
+      camCtx.closePath();
+      camCtx.fillStyle = "#262c38";
+      camCtx.fill();
+
+      // Metric lane dashed dividers
+      const laneW = ROAD_W / NUM_LANES;
+      camCtx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+      camCtx.lineWidth = 2;
+      for (let i = 1; i < NUM_LANES; i++) {
+        const xm = i * laneW;
+        for (let ym = 2; ym < ROAD_L - 2; ym += 7) {
+          const p1 = applyH(H_m2px, xm, ym);
+          const p2 = applyH(H_m2px, xm, Math.min(ROAD_L, ym + 3.4));
+          camCtx.beginPath();
+          camCtx.moveTo(p1.x, p1.y);
+          camCtx.lineTo(p2.x, p2.y);
+          camCtx.stroke();
+        }
+      }
+
+      // Calibration ROI boundary
+      camCtx.strokeStyle = "#22d3ee";
+      camCtx.lineWidth = 2;
+      camCtx.beginPath();
+      camCtx.moveTo(srcQuad[0].x, srcQuad[0].y);
+      srcQuad.slice(1).forEach((p) => camCtx.lineTo(p.x, p.y));
+      camCtx.closePath();
+      camCtx.stroke();
+
+      // Draw vehicles sorted far -> near
+      const sorted = [...vehicles].sort((a, b) => a.y_m - b.y_m);
+      for (const v of sorted) {
+        const fl = applyH(H_m2px, v.x_m - v.width_m / 2, v.y_m);
+        const fr = applyH(H_m2px, v.x_m + v.width_m / 2, v.y_m);
+        const rr = applyH(H_m2px, v.x_m + v.width_m / 2, Math.max(0, v.y_m - v.length_m));
+        const rl = applyH(H_m2px, v.x_m - v.width_m / 2, Math.max(0, v.y_m - v.length_m));
+        const pxW = Math.max(12, Math.abs(fr.x - fl.x));
+        const bodyH = pxW * (v.cls === "truck" ? 0.8 : 0.52);
+
+        // Trajectory trail
+        const over = v.measuredSpeedKmh > speedLimit;
+        const badgeColor = over ? "#fb7185" : v.measuredSpeedKmh > speedLimit * 0.85 ? "#fbbf24" : "#34d399";
+        camCtx.strokeStyle = badgeColor;
+        camCtx.lineWidth = 2;
+        camCtx.beginPath();
+        v.trail.forEach((pt, idx) => {
+          const p = applyH(H_m2px, pt.x, pt.y);
+          if (idx === 0) camCtx.moveTo(p.x, p.y);
+          else camCtx.lineTo(p.x, p.y);
+        });
+        camCtx.stroke();
+
+        // Car silhouette
+        camCtx.fillStyle = v.color;
+        camCtx.beginPath();
+        camCtx.moveTo(rl.x, rl.y - bodyH * 0.7);
+        camCtx.lineTo(rr.x, rr.y - bodyH * 0.7);
+        camCtx.lineTo(fr.x, fr.y - bodyH);
+        camCtx.lineTo(fr.x, fr.y);
+        camCtx.lineTo(fl.x, fl.y);
+        camCtx.lineTo(fl.x, fl.y - bodyH);
+        camCtx.closePath();
+        camCtx.fill();
+
+        // Detection bounding box
+        const bx1 = Math.min(fl.x, rl.x) - 3;
+        const bx2 = Math.max(fr.x, rr.x) + 3;
+        const by1 = Math.min(fl.y - bodyH, rl.y - bodyH * 0.7) - 3;
+        const by2 = Math.max(fl.y, fr.y) + 2;
+        camCtx.strokeStyle = badgeColor;
+        camCtx.lineWidth = 2;
+        camCtx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+
+        // Speed badge
+        const txt = `#${v.id} ${v.measuredSpeedKmh.toFixed(0)} km/h`;
+        camCtx.font = "bold 11px ui-monospace, monospace";
+        const tw = camCtx.measureText(txt).width + 10;
+        camCtx.fillStyle = badgeColor;
+        camCtx.fillRect(bx1, by1 - 18, tw, 17);
+        camCtx.fillStyle = "#07101d";
+        camCtx.fillText(txt, bx1 + 5, by1 - 5);
+      }
+
+      // Draggable calibration handles
+      srcQuad.forEach((p, idx) => {
+        camCtx.beginPath();
+        camCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        camCtx.fillStyle = draggingCorner === idx ? "#fbbf24" : "#22d3ee";
+        camCtx.fill();
+        camCtx.strokeStyle = "#07101d";
+        camCtx.lineWidth = 2;
+        camCtx.stroke();
+      });
+    }
+
+    function drawBirdsEyeRadar() {
+      const w = bevCanvas.width, h = bevCanvas.height;
+      bevCtx.fillStyle = "#091020";
+      bevCtx.fillRect(0, 0, w, h);
+
+      // Metric grid (every 10m)
+      bevCtx.strokeStyle = "rgba(34, 211, 238, 0.14)";
+      bevCtx.lineWidth = 1;
+      for (let m = 0; m <= ROAD_L; m += 10) {
+        const y = 14 + (m / ROAD_L) * (h - 28);
+        bevCtx.beginPath();
+        bevCtx.moveTo(12, y);
+        bevCtx.lineTo(w - 12, y);
+        bevCtx.stroke();
+      }
+      for (let l = 0; l <= NUM_LANES; l++) {
+        const x = 12 + (l / NUM_LANES) * (w - 24);
+        bevCtx.beginPath();
+        bevCtx.moveTo(x, 14);
+        bevCtx.lineTo(x, h - 14);
+        bevCtx.stroke();
+      }
+
+      // Vehicle metric blips
+      for (const v of vehicles) {
+        const rx = 12 + (v.x_m / ROAD_W) * (w - 24);
+        const ry = 14 + (v.y_m / ROAD_L) * (h - 28);
+        const over = v.measuredSpeedKmh > speedLimit;
+        bevCtx.fillStyle = over ? "#fb7185" : "#34d399";
+        bevCtx.beginPath();
+        bevCtx.arc(rx, ry, 5, 0, Math.PI * 2);
+        bevCtx.fill();
+        bevCtx.fillStyle = "#e2e8f0";
+        bevCtx.font = "10px ui-monospace, monospace";
+        bevCtx.fillText(`${v.measuredSpeedKmh.toFixed(0)}`, rx + 7, ry + 3);
+      }
+    }
+
+    // Interactive calibration corner dragging
+    function getCanvasCoords(evt) {
+      const rect = camCanvas.getBoundingClientRect();
+      return {
+        x: (evt.clientX - rect.left) * (camCanvas.width / rect.width),
+        y: (evt.clientY - rect.top) * (camCanvas.height / rect.height)
+      };
+    }
+    camCanvas.addEventListener("pointerdown", (e) => {
+      const pt = getCanvasCoords(e);
+      draggingCorner = srcQuad.findIndex((c) => Math.hypot(c.x - pt.x, c.y - pt.y) < 18);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (draggingCorner < 0) return;
+      const pt = getCanvasCoords(e);
+      srcQuad[draggingCorner].x = Math.max(20, Math.min(camCanvas.width - 20, pt.x));
+      srcQuad[draggingCorner].y = Math.max(40, Math.min(camCanvas.height - 20, pt.y));
+      recomputeMatrices();
+    });
+    window.addEventListener("pointerup", () => { draggingCorner = -1; });
+
+    // UI event bindings
+    document.getElementById("toggleRunBtn").addEventListener("click", (e) => {
+      running = !running;
+      e.target.textContent = running ? (lang === "ar" ? "إيقاف مؤقت" : "Pause") : (lang === "ar" ? "تشغيل" : "Resume");
+    });
+    document.getElementById("spawnFastBtn").addEventListener("click", () => spawnVehicle(true));
+    document.getElementById("limitSlider").addEventListener("input", (e) => {
+      speedLimit = Number(e.target.value);
+      document.getElementById("limitVal").textContent = `${speedLimit} km/h`;
+    });
+    document.getElementById("densitySlider").addEventListener("input", (e) => {
+      density = Number(e.target.value);
+      const labels = ["", "Low", "Light", "Medium", "Heavy", "Rush Hour"];
+      document.getElementById("densityVal").textContent = labels[density];
+    });
+    document.getElementById("simSpeedSlider").addEventListener("input", (e) => {
+      timeScale = Number(e.target.value);
+      document.getElementById("simSpeedVal").textContent = `${timeScale.toFixed(2)}x`;
+    });
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const header = "track_id,vehicle_class,lane,speed_kmh,overspeed_flag,timestamp\n";
+      const rows = telemetryLog.map((r) => `${r.id},${r.cls},${r.lane},${r.speed},${r.overspeed},${r.ts}`).join("\n");
+      const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "traffic_radar_telemetry.csv";
+      a.click();
+    });
+
+    const I18N = {
+      en: {
+        dir: "ltr", btn: "العربية",
+        title: "AI Traffic Speed Radar CV — Homography Simulator",
+        sub: "Real-time 2D Projective Homography (Pixel -> Bird's-Eye Meters) & Multi-Lane Vehicle Speed Telemetry",
+        cam: "Perspective Highway Camera Feed (Drag cyan corners to recalibrate Homography)",
+        radar: "Bird's-Eye Metric Radar & Telemetry",
+        kTracked: "Vehicles Tracked", kViolations: "Overspeed Alerts",
+        kAvg: "Avg Speed (km/h)", kPeak: "Peak Speed (km/h)"
+      },
+      ar: {
+        dir: "rtl", btn: "English",
+        title: "رادار سرعة المرور بالذكاء الاصطناعي — محاكي التحويل المنظوري",
+        sub: "تحويل الهوموجرافي ثنائي الأبعاد (بكسل إلى متر علوي) وقياس سرعات المركبات عبر الحارات في الزمن الحقيقي",
+        cam: "بث كاميرا الطريق السريع (اسحب الزوايا السماوية لإعادة معايرة الهوموجرافي)",
+        radar: "رادار الرؤية العلوية وسجل القياسات",
+        kTracked: "المركبات المرصودة", kViolations: "مخالفات تجاوز السرعة",
+        kAvg: "متوسط السرعة (كم/س)", kPeak: "أعلى سرعة (كم/س)"
+      }
+    };
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "en" ? "ar" : "en";
+      const t = I18N[lang];
+      document.documentElement.dir = t.dir;
+      document.getElementById("langBtn").textContent = t.btn;
+      document.getElementById("titleText").textContent = t.title;
+      document.getElementById("subText").textContent = t.sub;
+      document.getElementById("camLabel").textContent = t.cam;
+      document.getElementById("radarLabel").textContent = t.radar;
+      document.getElementById("kTracked").textContent = t.kTracked;
+      document.getElementById("kViolations").textContent = t.kViolations;
+      document.getElementById("kAvg").textContent = t.kAvg;
+      document.getElementById("kPeak").textContent = t.kPeak;
+    });
+
+    // Boot simulation
+    recomputeMatrices();
+    spawnVehicle(false);
+    spawnVehicle(true);
+
+    let lastTs = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000) * timeScale;
+      lastTs = now;
+      if (running) updateSimulation(dt);
+      drawCameraView();
+      drawBirdsEyeRadar();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

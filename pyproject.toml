@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-traffic-speed-radar-cv"
+version = "1.0.0"
+description = "OpenCV + YOLOv8/ByteTrack vehicle speed radar with Bird's-Eye perspective homography, lane calibration, CSV telemetry export, and interactive HTML5 Canvas simulator."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Eng. Ibrahim Elghazaly (م. إبراهيم الغزالي)", email = "madonamero8@gmail.com" }
+]
+keywords = ["computer-vision", "opencv", "yolov8", "bytetrack", "homography", "speed-radar", "traffic-analytics"]
+dependencies = [
+    "opencv-python>=4.9.0",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+yolo = ["ultralytics>=8.3.0"]
+
+[project.urls]
+Homepage = "https://tantajobs.com"
+Projects = "https://tantajobs.com/projects"
+Repository = "https://github.com/madonamero8-ship-it/ai-traffic-speed-radar-cv"
